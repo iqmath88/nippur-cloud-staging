@@ -1,0 +1,11 @@
+export const shouldSync=({online,visible,busy,dirty,authenticated})=>online&&visible&&!busy&&!dirty&&authenticated;
+export async function readSnapshot(c,school){
+ const person=(await c.list('members',school)).find(m=>m.user_id===c.session()?.id&&m.active);
+ if(!person)return null;
+ const role=person.role;
+ if(!['manager','deputy','teacher'].includes(role))return null;
+ const [students,grades,attendance,members,sections,audit]=await Promise.all([
+ c.list('students',school),role!=='deputy'?c.list('grades',school):[],role!=='teacher'?c.list('attendance',school):[],
+ role==='manager'?c.list('members',school):[],role==='manager'?c.list('sections',school):[],role==='manager'?c.list('audit',school):[]]);
+ return {role,students,grades,attendance,members,sections,audit};
+}
