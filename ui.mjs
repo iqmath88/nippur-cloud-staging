@@ -1,10 +1,28 @@
 import {createStagingClient} from './client.mjs';
 import {config} from './config.mjs';
 import {readSnapshot,shouldSync} from './sync.mjs';
+import {pagesFor,safePage,summary,PAGE_LABELS} from './shell.mjs';
 const $=id=>document.getElementById(id),value=id=>$(id).value;
 const roles={manager:'مدير',deputy:'معاون',teacher:'مدرس'};
 let c=null,school=null,grades=[],attendance=[],busy=false,dirty=false,stale=true,online=navigator.onLine!==false;
-let lastSync=null;
+let lastSync=null,currentRole=null,page='home',studentRows=[];
+const pageIds=Object.keys(PAGE_LABELS);
+function showPage(target){
+ page=safePage(currentRole,target);
+ for(const id of pageIds)$(id).hidden=!pagesFor(currentRole).includes(id)||id!==page;
+ for(const b of $('navigation').querySelectorAll('button')){if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
+}
+function navButton(id){const b=document.createElement('button');b.type='button';b.dataset.page=id;b.textContent=PAGE_LABELS[id];b.onclick=()=>showPage(id);return b;}
+function displayStudents(){const q=value('studentSearch').trim();const rows=studentRows.filter(s=>s.display_name.includes(q));list('students',rows.map(s=>s.display_name));$('studentCount').textContent=rows.length+' من '+studentRows.length+' طالب';}
+$('studentSearch').addEventListener('input',displayStudents);
+function renderShell(snapshot,schoolName){
+ currentRole=snapshot.role;studentRows=snapshot.students;displayStudents();
+ $('schoolTitle').textContent=schoolName;
+ $('metrics').replaceChildren(...summary(snapshot).map(m=>{const div=document.createElement('div');div.className='metric';const n=document.createElement('strong');n.textContent=m.value;const label=document.createElement('span');label.textContent=m.label;div.append(n,label);return div;}));
+ $('navigation').replaceChildren(...pagesFor(currentRole).map(navButton));
+ $('quickLinks').replaceChildren(...pagesFor(currentRole).filter(id=>id!=='home').map(navButton));
+ showPage(page);
+}
 const status=m=>$('status').textContent=m;
 const list=(id,rows)=>$(id).replaceChildren(...rows.map(v=>{const li=document.createElement('li');li.textContent=v;return li;}));
 const options=(id,rows)=>$(id).replaceChildren(...rows.map(([v,l])=>new Option(l,v)));
@@ -18,8 +36,8 @@ function paint(){
  }
 }
 function clearDrafts(){for(const id of ['subject','score','day','target','assignTarget','assignSubject'])$(id).value='';$('state').value='present';$('newRole').value='teacher';$('enabled').checked=true;$('assignEnabled').checked=true;dirty=false;}
-function clearRecords(){grades=[];attendance=[];['grades','attendance','members'].forEach(id=>$(id).hidden=true);['students','gradeList','attendanceList','memberList','audit'].forEach(id=>list(id,[]));['gradeStudent','attendanceStudent','section'].forEach(id=>options(id,[]));$('role').textContent='';}
-function reset(){clearDrafts();clearRecords();c=null;school=null;lastSync=null;stale=true;$('workspace').hidden=true;$('login').hidden=false;options('school',[]);$('email').value='';$('password').value='';paint();}
+function clearRecords(){grades=[];attendance=[];studentRows=[];currentRole=null;pageIds.forEach(id=>$(id).hidden=true);for(const id of ['navigation','quickLinks','metrics'])$(id).replaceChildren();$('schoolTitle').textContent='';$('studentSearch').value='';$('studentCount').textContent='';['students','gradeList','attendanceList','memberList','audit'].forEach(id=>list(id,[]));['gradeStudent','attendanceStudent','section'].forEach(id=>options(id,[]));$('role').textContent='';}
+function reset(){page='home';clearDrafts();clearRecords();c=null;school=null;lastSync=null;stale=true;$('workspace').hidden=true;$('login').hidden=false;options('school',[]);$('email').value='';$('password').value='';paint();}
 function canDiscard(){return !dirty||confirm('سيتم تجاهل المدخلات غير المحفوظة. متابعة؟');}
 async function run(fn,{markStale=true}={}){
  if(busy)return;busy=true;paint();
@@ -33,15 +51,15 @@ async function refresh(target=school){
  const chosen=schools.some(s=>s.id===target)?target:schools[0]?.id;
  const snapshot=chosen?await readSnapshot(c,chosen):null;
  if(!online)throw Error('انقطع الاتصال أثناء التحديث');
- clearRecords();clearDrafts();options('school',schools.map(s=>[s.id,s.name]));school=chosen||null;$('school').value=school||'';
+ const previousPage=target===school?page:'home';clearRecords();clearDrafts();page=previousPage;options('school',schools.map(s=>[s.id,s.name]));school=chosen||null;$('school').value=school||'';
  if(!snapshot){stale=true;lastSync=null;status('لا توجد عضوية فعالة');return;}
  const {role,students,members,sections,audit}=snapshot;grades=snapshot.grades;attendance=snapshot.attendance;
  $('role').textContent=roles[role];const names=new Map(students.map(s=>[s.id,s.display_name]));
  list('students',students.map(s=>s.display_name));for(const id of ['gradeStudent','attendanceStudent'])options(id,students.map(s=>[s.id,s.display_name]));
- if(role!=='deputy'){list('gradeList',grades.map(g=>names.get(g.student_id)+' — '+g.subject+': '+g.score));$('grades').hidden=false;}
- if(role!=='teacher'){const labels={present:'حاضر',absent:'غائب',excused:'بعذر',late:'متأخر'};list('attendanceList',attendance.map(a=>names.get(a.student_id)+' — '+a.day+' — '+(labels[a.status]||a.status)));$('attendance').hidden=false;}
- if(role==='manager'){list('memberList',members.map(m=>m.user_id+' | '+roles[m.role]+' | '+(m.active?'فعال':'معطل')));options('section',sections.map(s=>[s.id,s.label]));list('audit',audit.slice().sort((a,b)=>String(b.occurred_at).localeCompare(String(a.occurred_at))).slice(0,20).map(a=>a.occurred_at+' — '+a.action));$('members').hidden=false;}
- lastSync=Date.now();stale=false;status('تم تحميل السجلات المصرح بها');
+ if(role!=='deputy'){list('gradeList',grades.map(g=>names.get(g.student_id)+' — '+g.subject+': '+g.score));}
+ if(role!=='teacher'){const labels={present:'حاضر',absent:'غائب',excused:'بعذر',late:'متأخر'};list('attendanceList',attendance.map(a=>names.get(a.student_id)+' — '+a.day+' — '+(labels[a.status]||a.status)));}
+ if(role==='manager'){list('memberList',members.map(m=>m.user_id+' | '+roles[m.role]+' | '+(m.active?'فعال':'معطل')));options('section',sections.map(s=>[s.id,s.label]));list('audit',audit.slice().sort((a,b)=>String(b.occurred_at).localeCompare(String(a.occurred_at))).slice(0,20).map(a=>a.occurred_at+' — '+a.action));}
+ renderShell(snapshot,schools.find(s=>s.id===chosen).name);lastSync=Date.now();stale=false;status('تم تحميل السجلات المصرح بها');
 }
 function form(id,fn){$(id).onsubmit=e=>{e.preventDefault();run(fn);};}
 form('loginForm',async()=>{if(!online)throw Error('الاتصال منقطع');try{c=createStagingClient({url:config.origin,key:config.key});await c.signIn(value('email'),value('password'));$('login').hidden=true;$('workspace').hidden=false;await refresh();}finally{$('password').value='';}});
@@ -60,3 +78,4 @@ window.addEventListener('online',()=>{online=true;stale=true;paint();auto();});
 document.addEventListener('visibilitychange',auto);
 setInterval(auto,60000);
 paint();
+
