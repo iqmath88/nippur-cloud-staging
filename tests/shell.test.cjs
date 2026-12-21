@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const server=http.createServer((req,res)=>{const name=req.url==='/'?'index.html':req.url.slice(1);if(!['index.html','style.css','ui.mjs','client.mjs','sync.mjs','shell.mjs','config.mjs'].includes(name)){res.writeHead(404);return res.end();}res.setHeader('Content-Type',name.endsWith('.mjs')?'text/javascript':name.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(path.join(root,name)));});
+const server=http.createServer((req,res)=>{const name=req.url==='/'?'index.html':req.url.slice(1);if(!['index.html','icon-192.png','style.css','ui.mjs','client.mjs','sync.mjs','shell.mjs','student-card.mjs','config.mjs'].includes(name)){res.writeHead(404);return res.end();}res.setHeader('Content-Type',name.endsWith('.png')?'image/png':name.endsWith('.mjs')?'text/javascript':name.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(path.join(root,name)));});
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const origin='http://127.0.0.1:'+server.address().port;
@@ -26,11 +26,11 @@ const server=http.createServer((req,res)=>{const name=req.url==='/'?'index.html'
  assert.equal(await nav.locator('[data-page="grades"]').count(),role==='deputy'?0:1);
  assert.equal(await nav.locator('[data-page="attendance"]').count(),role==='teacher'?0:1);
  assert.equal(await nav.locator('[data-page="members"]').count(),role==='manager'?1:0);
- await nav.locator('[data-page="registry"]').click();await page.locator('#studentSearch').fill('وهمي ب');assert.equal(await page.locator('#students li').count(),1);
+ await nav.locator('[data-page="registry"]').click();await page.locator('#studentSearch').fill('وهمي ب');assert.equal(await page.locator('#students li').count(),1);await page.locator('#students button').click();await page.locator('#studentCard').waitFor();assert.equal(await page.locator('#cardName').innerText(),'طالب وهمي ب');assert.equal(await page.locator('#cardGrades').isVisible(),role!=='deputy');assert.equal(await page.locator('#cardAttendance').isVisible(),role!=='teacher');
  if(role!=='teacher'){
  await nav.locator('[data-page="attendance"]').click();await page.locator('#day').fill('2026-12-22');await page.locator('#state').selectOption('absent');
  await nav.locator('[data-page="home"]').click();await nav.locator('[data-page="attendance"]').click();assert.equal(await page.locator('#day').inputValue(),'2026-12-22');assert.equal(await page.locator('#state').inputValue(),'absent');
- await page.locator('#attendanceForm button').click();await page.locator('#attendanceList li').waitFor();assert.match(await page.locator('#attendanceList').innerText(),/غائب/);
+ await page.locator('#attendanceForm button').click();await page.locator('#attendanceList').getByText('غائب',{exact:false}).waitFor();assert.match(await page.locator('#attendanceList').innerText(),/غائب/);
  }
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.equal(calls.includes('/rest/v1/n62_grades'),role!=='deputy');assert.equal(calls.includes('/rest/v1/n62_attendance'),role!=='teacher');assert.equal(calls.includes('/rest/v1/n62_audit'),role==='manager');
