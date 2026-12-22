@@ -1,0 +1,16 @@
+name: Production read-only candidate
+on:
+  push:
+    branches: ['feature/production-readonly-0750']
+permissions:
+  contents: read
+jobs:
+  unit-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check production-pilot/app.mjs
+      - run: node --test tests/*.test.mjs
