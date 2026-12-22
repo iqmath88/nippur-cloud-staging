@@ -1,5 +1,5 @@
 {
-  "buildCommand": "mkdir -p dist && cp index.html app.mjs client.mjs config.mjs style.css dist/ && node -e 'const fs=require(\"node:fs\");const key=process.env.NIPPUR_PUBLIC_KEY||\"\";if(/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)){fs.writeFileSync(\"dist/config.mjs\",\"export const productionConfig=Object.freeze(\"+JSON.stringify({enabled:true,origin:\"https://nippur-production-pilot.vercel.app\",key})+\");\\n\")}'",
+  "buildCommand": "node build.mjs",
   "outputDirectory": "dist",
   "installCommand": "true",
   "headers": [
