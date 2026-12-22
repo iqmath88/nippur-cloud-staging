@@ -31,12 +31,12 @@ const server=http.createServer((req,res)=>{const name=req.url==='/'?'index.html'
  await page.locator('#registryAdmin details').nth(1).locator('summary').click();
  await page.locator('#importNames').fill('اسم الطالب\nطالب دفعة جديد');await page.locator('#previewImport').click();assert.match(await page.locator('#importPreview').innerText(),/طالب دفعة جديد/);
  page.once('dialog',d=>d.accept());await page.locator('#importForm button[type=submit],#importForm button:not([type])').click();
- await page.waitForFunction(()=>document.getElementById('status').textContent.includes('تم الحفظ وتحديث السجلات'));assert.ok(roster.some(x=>x.display_name==='طالب دفعة جديد'));
+ await page.locator('#status').filter({hasText:'تم الحفظ وتحديث السجلات'}).waitFor();assert.ok(roster.some(x=>x.display_name==='طالب دفعة جديد'));
  }
  if(role!=='teacher'){
  await nav.locator('[data-page="attendance"]').click();await page.locator('#batchSection').selectOption('sec');await page.locator('#batchDay').fill('2026-12-21');await page.locator('#markPresent').click();
  assert.match(await page.locator('#batchCount').innerText(),/تعديل غير محفوظ/);
- page.once('dialog',d=>d.accept());await page.locator('#batchSave').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('تم الحفظ وتحديث السجلات'));assert.equal(record.filter(x=>x.day==='2026-12-21').length,roster.length);
+ page.once('dialog',d=>d.accept());await page.locator('#batchSave').click();await page.locator('#status').filter({hasText:'تم الحفظ وتحديث السجلات'}).waitFor();assert.equal(record.filter(x=>x.day==='2026-12-21').length,roster.length);
  await nav.locator('[data-page="attendance"]').click();await page.locator('#day').fill('2026-12-22');await page.locator('#state').selectOption('absent');
  await nav.locator('[data-page="home"]').click();await nav.locator('[data-page="attendance"]').click();assert.equal(await page.locator('#day').inputValue(),'2026-12-22');assert.equal(await page.locator('#state').inputValue(),'absent');
  await page.locator('#attendanceForm button').click();await page.locator('#attendanceList').getByText('غائب',{exact:false}).waitFor();assert.match(await page.locator('#attendanceList').innerText(),/غائب/);
