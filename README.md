@@ -18,3 +18,6 @@ Manager-only enrollment status changes with reason and immutable edit history. A
 
 ### 0.9.71.0 — Batch workflows
 Manager-only UTF-8 CSV/Excel-export import; one column, up to 100 names, explicit preview and confirmation. Duplicate names in a section are flagged for individual review. Manager/deputy daily attendance per section with explicit status changes, revision checks and atomic rollback on conflict; no automatic retry. Printable A4 non-official daily report from saved records only. Manager assignment list and section counts. Apply 071_batch_workflows.sql to staging only and verify with batch-rollback.sql. No production data or Android rebuild.
+
+### 0.9.72.0 — Staff planning (staging)
+Manager: register profiles for existing active teacher accounts, add subjects, assign section/subject and weekly periods through the existing permission function. Teachers see their own card and assignments only; deputies have no staff-management module. Unspecified workloads remain visibly incomplete. Individual allocation is 1–35 periods; no official workload ceiling or timetable generation is assumed. Existing section labels remain the school structure. Revoking an assignment removes its planning workload, not grades. No real records or production keys.

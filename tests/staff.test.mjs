@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';
+import {teacherCards,validPeriods} from '../staff.mjs';
+const snapshot={role:'manager',members:[{user_id:'t1',active:true,role:'teacher'},{user_id:'t2',active:true,role:'teacher'},{user_id:'t3',active:false,role:'teacher'}],staffProfiles:[{user_id:'t1',display_name:'مدرس وهمي',specialization:'رياضيات',revision:2}],assignments:[{user_id:'t1',section_id:'s',subject:'رياضيات'},{user_id:'t1',section_id:'s2',subject:'رياضيات'},{user_id:'t2',section_id:'s',subject:'علوم'}],workloads:[{user_id:'t1',section_id:'s',subject:'رياضيات',weekly_periods:5,revision:1}],sections:[{id:'s',label:'أ'}]};
+const cards=teacherCards(snapshot,'m');assert.equal(cards.length,2);assert.equal(cards[0].total,5);assert.equal(cards[0].missing,1);assert.equal(cards[0].revision,2);assert.equal(teacherCards({...snapshot,role:'teacher'},'t1').length,1);assert.equal(teacherCards({...snapshot,role:'deputy'},'d').length,0);for(const n of ['',0,36,1.5,'abc'])assert.throws(()=>validPeriods(n));assert.equal(validPeriods('5'),5);
+console.log('PASS staff totals, scope and input bounds');

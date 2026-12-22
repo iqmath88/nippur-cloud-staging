@@ -1,9 +1,9 @@
 export const ROLE_PAGES=Object.freeze({
- manager:Object.freeze(['home','registry','attendance','grades','members','transfer']),
+ manager:Object.freeze(['home','registry','attendance','grades','members','transfer','staff']),
  deputy:Object.freeze(['home','registry','attendance']),
- teacher:Object.freeze(['home','registry','grades'])
+ teacher:Object.freeze(['home','registry','grades','staff'])
 });
-export const PAGE_LABELS=Object.freeze({home:'لوحة التحكم',registry:'سجل الطلبة',attendance:'الدوام',grades:'الدرجات',members:'الحسابات والتكليفات',transfer:'نقل الطلبة'});
+export const PAGE_LABELS=Object.freeze({home:'لوحة التحكم',registry:'سجل الطلبة',attendance:'الدوام',grades:'الدرجات',members:'الحسابات والتكليفات',transfer:'نقل الطلبة',staff:'شؤون التدريسيين'});
 export const pagesFor=role=>Object.hasOwn(ROLE_PAGES,role)?ROLE_PAGES[role]:[];
 export const safePage=(role,page)=>pagesFor(role).includes(page)?page:'home';
 export function summary(snapshot){
@@ -14,4 +14,5 @@ export function summary(snapshot){
  ...(role!=='deputy'?[{label:'الدرجات المسجلة',value:grades.length}]:[])
  ];
 }
+
 
