@@ -17,3 +17,6 @@ export function metrics(items){return {students:items.length,absent:items.reduce
 export const warningStatus={issued:'صادر، بانتظار التبليغ',notified:'تم التبليغ',cancelled:'ملغى'};
 export function warningFollowup(s){const active=(s.warnings||[]).filter(w=>w.status==='issued'||w.status==='notified');const current=active.filter(w=>Number(w.warning_level)===s.warning);return {issued:active.filter(w=>w.status==='issued').length,notified:active.filter(w=>w.status==='notified').length,needsReview:s.warning>0&&!current.length};}
 export function subjectLabel(r){return r.period===0?'—':String(r.subject_snapshot||'').trim()||'غير موثقة تاريخيًا';}
+
+// Bound the number of printed rows while preserving every record and final totals.
+export function paginateRows(rows,limit=15){if(!Number.isInteger(limit)||limit<1)throw new Error('Invalid print page limit');const pages=[];for(let i=0;i<rows.length;i+=limit)pages.push(rows.slice(i,i+limit));return pages.length?pages:[[]];}
