@@ -6,3 +6,17 @@
 
 /* Keep dates and numerical ranges readable in RTL on narrow displays and in print. */
 @media screen and (max-width:800px){#attendance td:first-child,#warningRecords td:nth-child(3),#warningRecords td:nth-child(4){white-space:nowrap;direction:ltr}#attendance table,#warningRecords table{min-width:390px}#attendance td,#attendance th,#warningRecords td,#warningRecords th{padding:9px 7px}}
+
+/* 0.9.79.1: reserve physical space for Safari print margins; avoid flex fragmentation. */
+@media print {
+ @page { size: A4 portrait; margin: 12mm; }
+ html, body, .app-main, #printReport, #printBody { margin:0!important; padding:0!important; height:auto!important; min-height:0!important; overflow:visible!important; }
+ #printReport .print-page { position:relative; display:block; box-sizing:border-box; height:245mm; min-height:0; padding:0 0 20mm; margin:0; break-inside:avoid; page-break-inside:avoid; }
+ #printReport .print-page>header { padding-bottom:3mm; }
+ #printReport .print-content { display:block; }
+ #printReport .print-page>footer { position:absolute!important; bottom:0; left:0; right:0; margin:0; padding:3mm 2mm 0!important; }
+ #printReport .print-page h1 { margin:3mm 0 2mm; }
+ #printReport .print-page table { margin:2mm 0; }
+ #printReport .print-page td,#printReport .print-page th { padding:1.15mm 1mm; line-height:1.25; }
+ #printReport .print-page .print-note { line-height:1.25; }
+}
