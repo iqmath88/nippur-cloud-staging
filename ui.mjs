@@ -6,12 +6,12 @@ import {studentCard,ATTENDANCE_LABELS} from './student-card.mjs';
 const $=id=>document.getElementById(id),value=id=>$(id).value;
 const roles={manager:'مدير',deputy:'معاون',teacher:'مدرس'};
 let c=null,school=null,grades=[],attendance=[],busy=false,dirty=false,stale=true,online=navigator.onLine!==false;
-let lastSync=null,currentRole=null,page='home',studentRows=[],selectedStudent=null,sectionRows=[],pendingStudentId=null;
+let lastSync=null,currentRole=null,page='home',studentRows=[],selectedStudent=null,sectionRows=[],pendingStudentId=null,transferRows=[],transferSelected=null;
 const pageIds=Object.keys(PAGE_LABELS);
 function showPage(target){
  page=safePage(currentRole,target);
  for(const id of pageIds)$(id).hidden=!pagesFor(currentRole).includes(id)||id!==page;
- for(const b of $('navigation').querySelectorAll('button')){if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
+ for(const b of $('navigation').querySelectorAll('button')){if(b.dataset.page===(page==='transfer'?'registry':page))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
 }
 const navShort={home:'الرئيسية',registry:'الطلبة',attendance:'الدوام',grades:'الدرجات',members:'الحسابات'};
 const navGlyph={home:'⌂',registry:'♙',attendance:'✓',grades:'▤',members:'⚙'};
@@ -40,7 +40,7 @@ function renderCard(){
  $('cardAttendance').hidden=card.attendance===null;$('cardGrades').hidden=card.grades===null;
  $('cardCounts').replaceChildren(...(card.counts?Object.entries(card.counts).map(([k,v])=>metric(ATTENDANCE_LABELS[k],v)):[]));
  list('cardAttendanceList',card.attendance?.length?card.attendance.map(a=>a.day+' — '+(ATTENDANCE_LABELS[a.status]||a.status)):card.attendance?['لا توجد سجلات دوام محملة']:[]);
- list('cardGradeList',card.grades?.length?card.grades.map(g=>g.subject+' — '+g.score+' / 100'):card.grades?['لا توجد درجات محملة']:[]);
+ list('cardGradeList',card.grades?.length?card.grades.map(g=>g.subject+' — '+g.score+' / 100'+(g.historical?' (قبل النقل)':'')):card.grades?['لا توجد درجات محملة']:[]);
 }
 $('closeCard').onclick=()=>{if(dirty)return status('احفظ المدخلات أو حدّث السجلات لتجاهلها');clearCard();displayStudents();};
 function displayStudents(){
@@ -50,18 +50,32 @@ function displayStudents(){
 }
 $('studentSearch').addEventListener('input',displayStudents);
 function renderShell(snapshot,schoolName){
- currentRole=snapshot.role;studentRows=snapshot.students;sectionRows=snapshot.sections;$('registryAdmin').hidden=currentRole!=='manager';options('studentSection',sectionRows.map(s=>[s.id,s.label]));renderCard();displayStudents();
+ currentRole=snapshot.role;studentRows=snapshot.students;sectionRows=snapshot.sections;transferRows=snapshot.transfers||[];renderTransfer();$('registryAdmin').hidden=currentRole!=='manager';options('studentSection',sectionRows.map(s=>[s.id,s.label]));renderCard();displayStudents();
  $('schoolTitle').textContent=schoolName;$('printSchool').textContent=schoolName;
  $('metrics').replaceChildren(...summary(snapshot).map(m=>metric(m.label,m.value)));
- $('navigation').replaceChildren(...pagesFor(currentRole).map(id=>navButton(id,true)));
+ $('navigation').replaceChildren(...pagesFor(currentRole).filter(id=>id!=='transfer').map(id=>navButton(id,true)));
  $('quickLinks').replaceChildren(...pagesFor(currentRole).filter(id=>id!=='home').map(id=>navButton(id)));
  showPage(page);
 }
 const status=m=>$('status').textContent=m;
 const list=(id,rows)=>$(id).replaceChildren(...rows.map(v=>{const li=document.createElement('li');li.textContent=v;return li;}));
 const options=(id,rows)=>$(id).replaceChildren(...rows.map(([v,l])=>new Option(l,v)));
-const formIds=['gradeForm','attendanceForm','memberForm','assignForm','sectionForm','studentForm','renameForm'];
-const registryForms=['sectionForm','studentForm','renameForm'];
+function sectionName(id){return sectionRows.find(s=>s.id===id)?.label||'شعبة غير متاحة';}
+function renderTransfer(){
+ const row=studentRows.find(s=>s.id===transferSelected);
+ options('transferStudent',[['','اختر الطالب'],...studentRows.map(s=>[s.id,s.display_name+' — '+sectionName(s.section_id)])]);
+ $('transferStudent').value=row?.id||'';
+ $('transferCurrent').textContent=row?'الشعبة الحالية: '+sectionName(row.section_id):'اختر طالبًا لعرض شعبته';
+ options('transferDestination',[['','اختر الشعبة الجديدة'],...sectionRows.filter(s=>row&&s.id!==row.section_id).map(s=>[s.id,s.label])]);
+ $('transferDestination').value='';
+ list('transferHistory',row?transferRows.filter(t=>t.student_id===row.id).map(t=>'من '+sectionName(t.from_section)+' إلى '+sectionName(t.to_section)+' · '+new Date(t.moved_at).toLocaleString('ar-IQ')+' · '+t.reason):[]);
+ if(row&&!$('transferHistory').children.length)list('transferHistory',['لا توجد عمليات نقل محملة لهذا الطالب']);
+}
+$('openTransfer').onclick=()=>{if(currentRole==='manager')showPage('transfer');};
+$('backRegistry').onclick=()=>showPage('registry');
+$('transferStudent').onchange=()=>{transferSelected=value('transferStudent');renderTransfer();$('transferReason').value='';$('transferResult').textContent='';};
+const formIds=['gradeForm','attendanceForm','memberForm','assignForm','sectionForm','studentForm','renameForm','transferForm'];
+const registryForms=['sectionForm','studentForm','renameForm','transferForm'];
 let dirtyForm=null;
 function paint(){
  $('connection').textContent=!online?'الاتصال منقطع — الحفظ معطل':stale?'يلزم تحديث السجلات قبل الحفظ':dirty?'مدخلات غير محفوظة — التحديث التلقائي متوقف':'متصل — السجلات محدثة';
@@ -71,13 +85,13 @@ function paint(){
   el.disabled=busy||(write&&dirtyForm!==null&&owner.id!==dirtyForm)||(el.id==='printCard'&&(!online||stale||dirty))||(write&&(!online||stale))||(el.id==='refresh'&&!online)||(el.closest('#loginForm')&&!online);
  }
 }
-function clearDrafts(){for(const id of ['subject','score','day','target','assignTarget','assignSubject','sectionLabel','studentName','renameName'])$(id).value='';$('state').value='present';$('newRole').value='teacher';$('enabled').checked=true;$('assignEnabled').checked=true;dirty=false;dirtyForm=null;pendingStudentId=null;}
-function clearRecords(){document.body?.classList.remove('printing-card');grades=[];attendance=[];studentRows=[];sectionRows=[];currentRole=null;$('registryAdmin').hidden=true;options('studentSection',[]);$('printSchool').textContent='';clearCard();pageIds.forEach(id=>$(id).hidden=true);for(const id of ['navigation','quickLinks','metrics'])$(id).replaceChildren();$('schoolTitle').textContent='';$('studentSearch').value='';$('studentCount').textContent='';['students','gradeList','attendanceList','memberList','audit'].forEach(id=>list(id,[]));['gradeStudent','attendanceStudent','section'].forEach(id=>options(id,[]));$('role').textContent='';}
+function clearDrafts(){for(const id of ['subject','score','day','target','assignTarget','assignSubject','sectionLabel','studentName','renameName','transferReason'])$(id).value='';$('state').value='present';$('newRole').value='teacher';$('enabled').checked=true;$('assignEnabled').checked=true;dirty=false;dirtyForm=null;pendingStudentId=null;}
+function clearRecords(){document.body?.classList.remove('printing-card');grades=[];attendance=[];studentRows=[];sectionRows=[];transferRows=[];transferSelected=null;options('transferStudent',[]);options('transferDestination',[]);$('transferCurrent').textContent='';$('transferResult').textContent='';list('transferHistory',[]);currentRole=null;$('registryAdmin').hidden=true;options('studentSection',[]);$('printSchool').textContent='';clearCard();pageIds.forEach(id=>$(id).hidden=true);for(const id of ['navigation','quickLinks','metrics'])$(id).replaceChildren();$('schoolTitle').textContent='';$('studentSearch').value='';$('studentCount').textContent='';['students','gradeList','attendanceList','memberList','audit'].forEach(id=>list(id,[]));['gradeStudent','attendanceStudent','section'].forEach(id=>options(id,[]));$('role').textContent='';}
 function reset(){page='home';clearDrafts();clearRecords();c=null;school=null;lastSync=null;stale=true;$('workspace').hidden=true;$('login').hidden=false;options('school',[]);$('email').value='';$('password').value='';paint();}
 function canDiscard(){return !dirty||confirm('سيتم تجاهل المدخلات غير المحفوظة. متابعة؟');}
 async function run(fn,{markStale=true}={}){
  if(busy)return;busy=true;paint();
- try{await fn();}catch(e){if(c&&!c.session()){reset();status('انتهت الجلسة؛ سجل الدخول مجددًا');}else{if(markStale){stale=true;if(e.status===403||e.code==='42501')clearRecords();}status(e.message);}}
+ try{await fn();}catch(e){if(c&&!c.session()){reset();status('انتهت الجلسة؛ سجل الدخول مجددًا');}else{if(markStale){stale=true;if(e.status===403||e.code==='42501')clearRecords();}status(e.message);if(page==='transfer')$('transferResult').textContent=e.message;}}
  finally{busy=false;paint();}
 }
 async function refresh(target=school,{silent=false}={}){
@@ -87,12 +101,12 @@ async function refresh(target=school,{silent=false}={}){
  const chosen=schools.some(s=>s.id===target)?target:schools[0]?.id;
  const snapshot=chosen?await readSnapshot(c,chosen):null;
  if(!online)throw Error('انقطع الاتصال أثناء التحديث');
- const sameContext=chosen===school&&snapshot?.role===currentRole;const previousPage=sameContext?page:'home';const previousStudent=sameContext?selectedStudent:null;const previousSearch=sameContext?value('studentSearch'):'';clearRecords();clearDrafts();page=previousPage;selectedStudent=previousStudent;$('studentSearch').value=previousSearch;options('school',schools.map(s=>[s.id,s.name]));school=chosen||null;$('school').value=school||'';
+ const sameContext=chosen===school&&snapshot?.role===currentRole;const previousPage=sameContext?page:'home';const previousStudent=sameContext?selectedStudent:null;const previousSearch=sameContext?value('studentSearch'):'';const previousTransfer=sameContext?transferSelected:null;clearRecords();clearDrafts();page=previousPage;selectedStudent=previousStudent;transferSelected=previousTransfer;$('studentSearch').value=previousSearch;options('school',schools.map(s=>[s.id,s.name]));school=chosen||null;$('school').value=school||'';
  if(!snapshot){stale=true;lastSync=null;status('لا توجد عضوية فعالة');return;}
  const {role,students,members,sections,audit}=snapshot;grades=snapshot.grades;attendance=snapshot.attendance;
  $('role').textContent=roles[role];const names=new Map(students.map(s=>[s.id,s.display_name]));
  for(const id of ['gradeStudent','attendanceStudent'])options(id,students.map(s=>[s.id,s.display_name]));
- if(role!=='deputy'){list('gradeList',grades.length?grades.map(g=>(names.get(g.student_id)||'طالب')+' — '+g.subject+': '+g.score+' / 100'):['لا توجد درجات مسجلة']);}
+ if(role!=='deputy'){list('gradeList',grades.length?grades.map(g=>(names.get(g.student_id)||'طالب')+' — '+g.subject+': '+g.score+' / 100'+(g.historical?' (قبل النقل)':'')):['لا توجد درجات مسجلة']);}
  if(role!=='teacher'){const labels=ATTENDANCE_LABELS;list('attendanceList',attendance.length?attendance.map(a=>(names.get(a.student_id)||'طالب')+' — '+a.day+' — '+(labels[a.status]||a.status)):['لا توجد سجلات دوام']);}
  if(role==='manager'){list('memberList',members.map(m=>m.user_id+' | '+roles[m.role]+' | '+(m.active?'فعال':'معطل')));options('section',sections.map(s=>[s.id,s.label]));list('audit',audit.slice().sort((a,b)=>String(b.occurred_at).localeCompare(String(a.occurred_at))).slice(0,20).map(a=>a.occurred_at+' — '+a.action));}
  renderShell(snapshot,schools.find(s=>s.id===chosen).name);lastSync=Date.now();stale=false;if(!silent)status('تم تحميل السجلات المصرح بها');
@@ -102,7 +116,7 @@ form('loginForm',async()=>{if(!online)throw Error('الاتصال منقطع');t
 $('logout').onclick=()=>{if(!canDiscard())return;run(async()=>{let remote=true;try{await c?.signOut();}catch{remote=false;}finally{reset();status(remote?'تم تسجيل الخروج':'تم مسح الجلسة من هذا الجهاز؛ تعذر تأكيد الخروج من الخادم');}})};
 $('school').onchange=()=>{const target=value('school');$('school').value=school||'';if(canDiscard())run(()=>refresh(target));};
 $('refresh').onclick=()=>{if(canDiscard())run(()=>refresh());};
-function write(id,fn){form(id,async()=>{if(!online||stale)throw Error('حدّث السجلات قبل الحفظ');const required={gradeForm:'grades',attendanceForm:'attendance',memberForm:'members',assignForm:'members'}[id];if(registryForms.includes(id)?currentRole!=='manager':!pagesFor(currentRole).includes(required))throw Error('الصلاحية غير متاحة');if(dirtyForm&&dirtyForm!==id)throw Error('يوجد نموذج آخر لم يُحفظ؛ احفظه أو حدّث السجلات أولًا');await fn();dirty=false;dirtyForm=null;stale=true;status('تم الحفظ؛ جارٍ تحديث السجلات');try{await refresh();status('تم الحفظ وتحديث السجلات');}catch(e){if(c?.session()){status('أكد الخادم الحفظ؛ تعذر تحديث العرض. حدّث السجلات.');clearDrafts();}else throw e;}});}
+function write(id,fn){form(id,async()=>{if(!online||stale)throw Error('حدّث السجلات قبل الحفظ');const required={gradeForm:'grades',attendanceForm:'attendance',memberForm:'members',assignForm:'members'}[id];if(registryForms.includes(id)?currentRole!=='manager':!pagesFor(currentRole).includes(required))throw Error('الصلاحية غير متاحة');if(dirtyForm&&dirtyForm!==id)throw Error('يوجد نموذج آخر لم يُحفظ؛ احفظه أو حدّث السجلات أولًا');await fn();dirty=false;dirtyForm=null;stale=true;status('تم الحفظ؛ جارٍ تحديث السجلات');try{await refresh();status('تم الحفظ وتحديث السجلات');if(id==='transferForm')$('transferResult').textContent='تم النقل وتحديث الشعبة والسجل';}catch(e){if(c?.session()){status('أكد الخادم الحفظ؛ تعذر تحديث العرض. حدّث السجلات.');clearDrafts();}else throw e;}});}
 write('gradeForm',async()=>{const student=value('gradeStudent'),subj=value('subject').trim(),score=Number(value('score'));if(!student||!subj||value('score').trim()===''||!Number.isFinite(score)||score<0||score>100)throw Error('أكمل بيانات الدرجة');const old=grades.find(g=>g.student_id===student&&g.subject===subj);await c.saveGrade(school,student,subj,score,old?.revision||0);});
 write('attendanceForm',async()=>{const student=value('attendanceStudent'),day=value('day');if(!student||!day)throw Error('أكمل بيانات الدوام');const old=attendance.find(a=>a.student_id===student&&a.day===day);await c.saveAttendance(school,student,day,value('state'),old?.revision||0);});
 write('memberForm',()=>c.setMember(school,value('target').trim(),value('newRole'),$('enabled').checked));
@@ -110,7 +124,13 @@ write('assignForm',()=>c.setAssignment(school,value('assignTarget').trim(),value
 write('sectionForm',async()=>{const label=value('sectionLabel').trim();if(!label||label.length>80)throw Error('أدخل اسم الشعبة');await c.addSection(school,label);});
 write('studentForm',async()=>{const name=value('studentName').trim(),section=value('studentSection');if(!name||name.length>160||!sectionRows.some(s=>s.id===section))throw Error('أكمل بيانات الطالب والشعبة');pendingStudentId??=crypto.randomUUID();await c.addStudent(school,pendingStudentId,section,name);});
 write('renameForm',async()=>{const row=studentRows.find(s=>s.id===selectedStudent),name=value('renameName').trim();if(!row||!name||name.length>160||!Number.isInteger(row.revision)||row.revision<1)throw Error('حدّث السجلات وتحقق من الاسم');await c.renameStudent(school,row.id,name,row.revision);});
+write('transferForm',async()=>{const row=studentRows.find(s=>s.id===value('transferStudent')),destination=value('transferDestination'),note=value('transferReason').trim();
+ if(!row||!sectionRows.some(s=>s.id===destination)||row.section_id===destination||!note||note.length>240||!Number.isInteger(row.revision))throw Error('أكمل الطالب والشعبة الجديدة وسبب النقل');
+ transferSelected=row.id;await c.transferStudent(school,row.id,destination,row.revision,note);
+});
 $('printCard').onclick=()=>{if(!selectedStudent||stale||dirty||!online||busy||!c?.session()||!pagesFor(currentRole).includes('registry'))return;document.body.classList.add('printing-card');try{window.print();}catch{document.body.classList.remove('printing-card');status('تعذرت الطباعة');}};
+const submitTransfer=$('transferForm').onsubmit;
+$('transferForm').onsubmit=e=>{e.preventDefault();if(currentRole!=='manager'||busy||stale||!online)return;const row=studentRows.find(s=>s.id===value('transferStudent')),dest=value('transferDestination');if(row&&dest&&dest!==row.section_id&&!confirm('نقل '+row.display_name+' من '+sectionName(row.section_id)+' إلى '+sectionName(dest)+'؟ تبقى السجلات السابقة محفوظة.'))return;submitTransfer(e);};
 for(const id of formIds)for(const event of ['input','change'])$(id).addEventListener(event,()=>{dirty=true;dirtyForm??=id;paint();});
 function auto(){if(c&&!c.session()&&!busy){reset();status('انتهت الجلسة؛ سجل الدخول مجددًا');return;}if(shouldSync({online,visible:document.visibilityState==='visible',busy,dirty,authenticated:!!c?.session()}))run(()=>refresh(school,{silent:true}));}
 window.addEventListener('afterprint',()=>document.body.classList.remove('printing-card'));
@@ -119,5 +139,6 @@ window.addEventListener('online',()=>{online=true;stale=true;paint();auto();});
 document.addEventListener('visibilitychange',auto);
 setInterval(auto,60000);
 paint();
+
 
 

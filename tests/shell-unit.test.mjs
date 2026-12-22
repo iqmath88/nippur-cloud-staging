@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {pagesFor,safePage,summary} from '../shell.mjs';
-assert.deepEqual(pagesFor('manager'),['home','registry','attendance','grades','members']);
+assert.deepEqual(pagesFor('manager'),['home','registry','attendance','grades','members','transfer']);
 assert.deepEqual(pagesFor('deputy'),['home','registry','attendance']);
 assert.deepEqual(pagesFor('teacher'),['home','registry','grades']);
 for(const role of [undefined,null,'admin','__proto__','constructor','unknown']) assert.deepEqual(pagesFor(role),[]);
 for(const role of ['manager','deputy','teacher']){
- for(const page of ['home','registry','grades','attendance','members','other']){
+ for(const page of ['home','registry','grades','attendance','members','transfer','other']){
   assert.equal(safePage(role,page),pagesFor(role).includes(page)?page:'home');
  }
  const stats=summary({role,students:[1,2],attendance:[1],grades:[1,2,3]});
@@ -15,3 +15,4 @@ for(const role of ['manager','deputy','teacher']){
  assert.equal(stats.some(s=>s.label.includes('الدوام')),role!=='teacher');
 }
 console.log('PASS role navigation and role-scoped dashboard counts');
+

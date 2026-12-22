@@ -7,3 +7,7 @@ Run `node tests/sync.test.mjs` for transport and synchronization tests. Device a
 
 ### 0.9.68.0 — Student registry (staging only)
 Manager-only section creation, student creation and rename (revision-checked). No direct table mutation grants. Student transfer and official attendance/warning calculations intentionally deferred. Individual authorized student card can be printed on A4; only loaded records, not an official report. Run `node --test tests/*.test.mjs` and `tests/registry-rollback.sql` on the isolated staging project after applying `migrations/068_student_registry.sql`. The latter rolls back test records. Physical print layout still needs verification on iPad and Android.
+
+
+### 0.9.69.0 — Student transfer
+Dedicated manager-only workspace within the student area. Same-school transfers retain the student ID, attendance and grades; a revision-checked transaction records source, destination, timestamp, actor and reason. Previous grades are marked historical and visible only to the manager; other assigned teachers can enter new subjects but cannot replace a historical grade in the same subject until a multi-assessment model exists. No deletion or new paid resources. The migration and transactional rollback test are in migrations/069_student_transfer.sql and tests/transfer-rollback.sql.

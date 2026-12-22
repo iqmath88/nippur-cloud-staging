@@ -41,3 +41,6 @@ main{padding:16px 24px 24px}.topbar{padding-block:12px}.topbar h1{font-size:25px
  body.printing-card #studentCard li{break-inside:avoid;color:#111!important;border-color:#aaa!important}
  body.printing-card #cardAttendance h3,body.printing-card #cardGrades h3{break-after:avoid}
 }
+
+/* Student transfer workspace */
+#openTransfer{margin:0 0 12px}#transfer .registry-form{max-width:760px}#transfer .transfer-current{padding:12px;border:1px solid #b3c4df;border-radius:10px;font-weight:bold;color:inherit}#transferResult:not(:empty){padding:12px;border-radius:10px;background:#e0f2e8;color:#145c37}

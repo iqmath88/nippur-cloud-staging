@@ -19,11 +19,11 @@ globalThis.window={addEventListener(){},print(){assert.equal(printing,true);prin
 Object.defineProperty(globalThis,'navigator',{value:{onLine:true},configurable:true});
 globalThis.setInterval=()=>0;
 globalThis.confirm=()=>true;
-let role='manager',records=[],scores=[],calls=[],roster=[{id:'a',section_id:'sec',display_name:'طالب وهمي أ',revision:1},{id:'b',section_id:'sec',display_name:'طالب وهمي ب',revision:1}],sections=[{id:'sec',label:'الخامس / أ'}];
+let role='manager',records=[],scores=[],calls=[],transfers=[],roster=[{id:'a',section_id:'sec',display_name:'طالب وهمي أ',revision:1},{id:'b',section_id:'sec',display_name:'طالب وهمي ب',revision:1}],sections=[{id:'sec',label:'الخامس / أ'}];
 globalThis.crypto??={randomUUID:()=> 'new-student'};
 globalThis.fetch=async(url,opts)=>{
  const p=new URL(url).pathname;calls.push(p);
- const data=p.endsWith('/token')?{access_token:'fake',expires_in:3600}:p.endsWith('/user')?{id:'u'}:p.endsWith('/n62_schools')?[{id:'s',name:'مدرسة اختبار أ'}]:p.endsWith('/n62_members')?[{user_id:'u',active:true,role}]:p.endsWith('/n62_students')?roster:p.endsWith('/n62_sections')?sections:p.endsWith('/n68_add_section')?(sections=[...sections,{id:'new-sec',label:JSON.parse(opts.body).label}],'new-sec'):p.endsWith('/n68_add_student')?((body=>roster=[...roster,{id:body.student,section_id:body.section,display_name:body.student_name,revision:1}])(JSON.parse(opts.body)),JSON.parse(opts.body).student):p.endsWith('/n68_rename_student')?((body=>roster=roster.map(x=>x.id===body.student?{...x,display_name:body.student_name,revision:x.revision+1}:x))(JSON.parse(opts.body)),2):p.endsWith('/n62_grades')?scores:p.endsWith('/n62_save_grade')?(scores=[{student_id:'a',subject:'الرياضيات',score:91,revision:1}],1):p.endsWith('/n62_attendance')?records:p.endsWith('/n62_save_attendance')?(records=[{student_id:'a',day:'2026-12-22',status:'absent',revision:1}],1):[];
+ const data=p.endsWith('/token')?{access_token:'fake',expires_in:3600}:p.endsWith('/user')?{id:'u'}:p.endsWith('/n62_schools')?[{id:'s',name:'مدرسة اختبار أ'}]:p.endsWith('/n62_members')?[{user_id:'u',active:true,role}]:p.endsWith('/n62_students')?roster:p.endsWith('/n62_sections')?sections:p.endsWith('/n68_add_section')?(sections=[...sections,{id:'new-sec',label:JSON.parse(opts.body).label}],'new-sec'):p.endsWith('/n68_add_student')?((body=>roster=[...roster,{id:body.student,section_id:body.section,display_name:body.student_name,revision:1}])(JSON.parse(opts.body)),JSON.parse(opts.body).student):p.endsWith('/n68_rename_student')?((body=>roster=roster.map(x=>x.id===body.student?{...x,display_name:body.student_name,revision:x.revision+1}:x))(JSON.parse(opts.body)),2):p.endsWith('/n62_transfers')?transfers:p.endsWith('/n69_transfer_student')?((b=>{const r=roster.find(x=>x.id===b.student);assert.equal(b.expected,r.revision);transfers.unshift({student_id:r.id,from_section:r.section_id,to_section:b.destination,reason:b.note,moved_at:'2026-12-22T09:00:00Z'});roster=roster.map(x=>x.id===b.student?{...x,section_id:b.destination,revision:x.revision+1}:x)})(JSON.parse(opts.body)),3):p.endsWith('/n62_grades')?scores:p.endsWith('/n62_save_grade')?(scores=[{student_id:'a',subject:'الرياضيات',score:91,revision:1}],1):p.endsWith('/n62_attendance')?records:p.endsWith('/n62_save_attendance')?(records=[{student_id:'a',day:'2026-12-22',status:'absent',revision:1}],1):[];
  return {ok:true,status:200,json:async()=>data};
 };
 await import('../ui.mjs');
@@ -48,8 +48,19 @@ for(role of ['manager','deputy','teacher']){
   $('studentSearch').value='طالب اختبار جديد';$('studentSearch').listeners.input();$('students').children[0].children[0].onclick();
   $('renameName').value='طالب اختبار معدل';$('renameForm').listeners.input();await submit('renameForm');assert.equal($('cardName').textContent,'طالب اختبار معدل');
   assert.equal($('cardSection').textContent,'الشعبة: شعبة وهمية');$('printCard').onclick();assert.equal(printed,true);
+  $('openTransfer').onclick();assert.equal($('transfer').hidden,false);assert.equal($('registry').hidden,true);
+  $('transferStudent').value=roster.find(x=>x.display_name==='طالب اختبار معدل').id;$('transferStudent').onchange();
+  assert.match($('transferCurrent').textContent,/شعبة وهمية/);
+  assert.equal($('transferDestination').children.some(x=>x.value==='new-sec'),false);
+  $('transferDestination').value='sec';$('transferReason').value='اختبار نقل';$('transferForm').listeners.input();
+  await submit('transferForm');
+  assert.equal($('transfer').hidden,false);assert.match($('transferCurrent').textContent,/الخامس/);
+  assert.match($('transferHistory').children[0].textContent,/اختبار نقل/);
+  assert.equal($('transferResult').textContent,'تم النقل وتحديث الشعبة والسجل');
+  $('backRegistry').onclick();assert.equal($('registry').hidden,false);
+
  }else{
-  const before=calls.filter(p=>p.includes('/n68_')).length;await submit('sectionForm');await submit('studentForm');await submit('renameForm');assert.equal(calls.filter(p=>p.includes('/n68_')).length,before);
+  $('openTransfer').onclick();assert.equal($('transfer').hidden,true);const beforeTransfer=calls.filter(p=>p.includes('/n69_')).length;await submit('transferForm');assert.equal(calls.filter(p=>p.includes('/n69_')).length,beforeTransfer);const before=calls.filter(p=>p.includes('/n68_')).length;await submit('sectionForm');await submit('studentForm');await submit('renameForm');assert.equal(calls.filter(p=>p.includes('/n68_')).length,before);
   // Unauthorized simulated submissions deliberately invalidate the snapshot.
   $('refresh').onclick();await wait();
  }
@@ -65,4 +76,5 @@ for(role of ['manager','deputy','teacher']){
  $('logout').onclick();await wait();assert.equal($('workspace').hidden,true);assert.equal($('students').children.length,0);assert.equal($('navigation').children.length,0);assert.equal($('cardName').textContent,'');assert.equal($('cardGradeList').children.length,0);assert.equal($('cardAttendanceList').children.length,0);
 }
 console.log('PASS mock DOM: manager, deputy, teacher, search, attendance save, navigation, preserved draft, logout');
+
 

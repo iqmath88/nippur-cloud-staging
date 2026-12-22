@@ -4,7 +4,7 @@ export function createStagingClient({url,key,fetcher=globalThis.fetch,timeoutMs=
  if(origin.href!=="https://jkjhsfycvbudzyniyhuu.supabase.co/") throw Error('Only the approved staging origin is allowed');
  if(typeof key!=='string'||!key) throw Error('Missing local public key');
  if(!key.startsWith('sb_publishable_')){try{if(JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role!=='anon')throw Error();}catch{throw Error('Only the local public/anon key is permitted');}}
- const allowed=new Set(['schools','members','sections','students','assignments','grades','attendance','audit']);
+ const allowed=new Set(['schools','members','sections','students','assignments','grades','attendance','audit','transfers']);
  let access=null,identity=null,expires=0,epoch=0;
  const clear=()=>{access=null;identity=null;expires=0;++epoch;};
  async function call(path,{method='GET',body,token,signal}={}) {
@@ -28,14 +28,16 @@ export function createStagingClient({url,key,fetcher=globalThis.fetch,timeoutMs=
   session:()=>{if(access&&now()>=expires)clear();return identity?{...identity}:null;},
   async verifySession(){const user=await authorized('/auth/v1/user');if(!identity||user?.id!==identity.id){clear();throw Error('انتهت الجلسة');}return {...identity};},
   async signOut(){const token=access;clear();if(token)await call('/auth/v1/logout?scope=local',{method:'POST',token});},
-  async list(table,school){if(!allowed.has(table))throw Error('Unknown table');const q=new URLSearchParams({select:'*'});if(table!=='schools'){if(!school)throw Error('اختر المدرسة');q.set('school_id','eq.'+school);}return authorized('/rest/v1/n62_'+table+'?'+q);},
+  async list(table,school){if(!allowed.has(table))throw Error('Unknown table');const q=new URLSearchParams({select:'*'});if(table==='transfers')q.set('order','moved_at.desc,revision.desc');if(table!=='schools'){if(!school)throw Error('اختر المدرسة');q.set('school_id','eq.'+school);}return authorized('/rest/v1/n62_'+table+'?'+q);},
   async setMember(s,target,new_role,enabled){return authorized('/rest/v1/rpc/n62_set_member',{method:'POST',body:{s,target,new_role,enabled}});},
   async setAssignment(s,target,section,subj,enabled){return authorized('/rest/v1/rpc/n62_set_assignment',{method:'POST',body:{s,target,section,subj,enabled}});},
   async addSection(s,label){return authorized('/rest/v1/rpc/n68_add_section',{method:'POST',body:{s,label}});},
   async addStudent(s,student,section,student_name){return authorized('/rest/v1/rpc/n68_add_student',{method:'POST',body:{s,student,section,student_name}});},
   async renameStudent(s,student,student_name,expected){return authorized('/rest/v1/rpc/n68_rename_student',{method:'POST',body:{s,student,student_name,expected}});},
+  async transferStudent(s,student,destination,expected,note){return authorized('/rest/v1/rpc/n69_transfer_student',{method:'POST',body:{s,student,destination,expected,note}});},
   async saveGrade(s,student,subj,value,expected){return authorized('/rest/v1/rpc/n62_save_grade',{method:'POST',body:{s,student,subj,value,expected}});},
   async saveAttendance(s,student,d,state,expected){return authorized('/rest/v1/rpc/n62_save_attendance',{method:'POST',body:{s,student,d,state,expected}});}
  });
 }
+
 
