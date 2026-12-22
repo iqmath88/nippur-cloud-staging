@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>نيبور | استعادة كلمة المرور</title><link rel="stylesheet" href="style.css"></head>
+<body><header>نيبور <small>استعادة حساب الإدارة</small></header><main>
+<p id="status" role="status" aria-live="polite">جارٍ التحقق من إعداد الاستعادة…</p>
+<form id="request" hidden><h2>استعادة كلمة المرور</h2><label>البريد الإلكتروني لحساب مسار<input id="recoveryEmail" type="email" autocomplete="email" required></label><button type="submit">إرسال رابط الاستعادة</button></form>
+<form id="change" hidden><h2>تعيين كلمة مرور جديدة</h2><p>اختر كلمة مرور قوية من 12 حرفًا على الأقل.</p><label>كلمة المرور الجديدة<input id="newPassword" type="password" autocomplete="new-password" minlength="12" required></label><label>تأكيد كلمة المرور<input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" required></label><button type="submit">حفظ كلمة المرور</button></form>
+<p><a href="./">العودة إلى تسجيل الدخول</a></p></main><script type="module" src="recovery.mjs"></script></body></html>
