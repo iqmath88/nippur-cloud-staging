@@ -24,6 +24,7 @@ export function createProductionReader({key,fetcher=globalThis.fetch,now=Date.no
  return Object.freeze({
    async login(email,password){clear();const epoch=generation;try{const s=await request('/auth/v1/token?grant_type=password','POST',{email,password},null);if(!s.access_token||!Number.isFinite(s.expires_in)||s.expires_in<=0||epoch!==generation)throw Error();access=s.access_token;expires=now()+s.expires_in*1000;const user=await request('/auth/v1/user');assertId(user.id);const rows=await rest('access',{select:'id,role,is_active',id:'eq.'+user.id});if(rows.length!==1||rows[0].id!==user.id||!['manager','deputy'].includes(rows[0].role)||rows[0].is_active!==true)throw Error();profile=rows[0];return profile.role;}catch{clear();throw Error('الدخول مخصص لحساب الإدارة الفعّال في مسار');}},
    role(){return profile?.role||null},
+   verifySession:verify,
    async staff(){await verify();if(profile.role!=='manager')throw Error('خاص بمدير النظام');return all('staff',{select:'id,full_name,specialization'});},
    async years(){await verify();return all('academic_years',{select:'id,name,start_date,end_date,is_active'});},
    async sections(year){await verify();return all('sections',{select:'id,grade_id,name,is_active',academic_year_id:'eq.'+assertId(year)});},
