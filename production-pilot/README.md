@@ -13,3 +13,6 @@ Read-only section attendance uses existing n76 views, active roster and the esta
 
 ### 0.9.79.0 closeout
 Additive `sql/attendance-detail-readonly.sql` exposes only historical subject snapshots and actual warning document/status fields to approved administrators using security-invoker views. The app distinguishes candidates from issued/notified/cancelled records. Missing historical subjects are explicitly marked unknown; no modern timetable inference. Real data audit: 897 attendance records, 81 lesson entries (all estimated, no historical subject snapshot), one issued warning awaiting notification at audit time. No write operations. Physical print acceptance remains required.
+
+### A4 page preparation and database readiness
+The two additive read-only views were installed and verified in production after source RLS review: auth SELECT only, anonymous SELECT denied, manager sees 897 attendance/1 warning, unmapped identity sees 0/0. Explicit report pages preserve rows in order, repeat school header and signatures, and reserve a total row on the final section page. Print DOM tests cover the student and section paths. Physical/browser print verification remains pending; no promotion before acceptance.
