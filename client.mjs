@@ -16,7 +16,7 @@ export function createStagingClient({url,key,fetcher=globalThis.fetch,timeoutMs=
    data=await res.json().catch(()=>null);
   }catch{const e=Error(method==='GET'?'تعذر الاتصال بالسحابة؛ أعد المحاولة':'لم يتم تأكيد نتيجة الطلب؛ تحقق قبل إعادة الإرسال');e.code='NETWORK';throw e;}finally{clearTimeout(timer);}
   if(res.ok&&data===null&&!path.startsWith('/auth/v1/logout')){const e=Error('رد غير صالح من السحابة');e.code='NETWORK';throw e;}
-  if(!res.ok){const e=Error(res.status===401?'انتهت الجلسة أو بيانات الدخول غير صحيحة':data?.code==='40001'?'تغير السجل؛ أعد تحميله قبل الحفظ':res.status===403?'الصلاحية غير متاحة':'تعذر تنفيذ الطلب');e.status=res.status;e.code=data?.code;throw e;}
+  if(!res.ok){const e=Error(res.status===401?'انتهت الجلسة أو بيانات الدخول غير صحيحة':data?.code==='40001'?'تغير السجل؛ أعد تحميله قبل الحفظ':res.status===403?'الصلاحية غير متاحة':data?.code==='23505'?'الشعبة موجودة مسبقًا':data?.code==='22023'?'تحقق من المدخلات':'تعذر تنفيذ الطلب');e.status=res.status;e.code=data?.code;throw e;}
   return data;
  }
  const requireSession=()=>{if(access&&now()>=expires)clear();if(!access)throw Error('انتهت الجلسة؛ سجل الدخول مجددًا');return {token:access,generation:epoch};};
@@ -31,7 +31,11 @@ export function createStagingClient({url,key,fetcher=globalThis.fetch,timeoutMs=
   async list(table,school){if(!allowed.has(table))throw Error('Unknown table');const q=new URLSearchParams({select:'*'});if(table!=='schools'){if(!school)throw Error('اختر المدرسة');q.set('school_id','eq.'+school);}return authorized('/rest/v1/n62_'+table+'?'+q);},
   async setMember(s,target,new_role,enabled){return authorized('/rest/v1/rpc/n62_set_member',{method:'POST',body:{s,target,new_role,enabled}});},
   async setAssignment(s,target,section,subj,enabled){return authorized('/rest/v1/rpc/n62_set_assignment',{method:'POST',body:{s,target,section,subj,enabled}});},
+  async addSection(s,label){return authorized('/rest/v1/rpc/n68_add_section',{method:'POST',body:{s,label}});},
+  async addStudent(s,student,section,student_name){return authorized('/rest/v1/rpc/n68_add_student',{method:'POST',body:{s,student,section,student_name}});},
+  async renameStudent(s,student,student_name,expected){return authorized('/rest/v1/rpc/n68_rename_student',{method:'POST',body:{s,student,student_name,expected}});},
   async saveGrade(s,student,subj,value,expected){return authorized('/rest/v1/rpc/n62_save_grade',{method:'POST',body:{s,student,subj,value,expected}});},
   async saveAttendance(s,student,d,state,expected){return authorized('/rest/v1/rpc/n62_save_attendance',{method:'POST',body:{s,student,d,state,expected}});}
  });
 }
+

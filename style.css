@@ -20,3 +20,24 @@ main{padding:16px 24px 24px}.topbar{padding-block:12px}.topbar h1{font-size:25px
 @media(prefers-color-scheme:dark){.role-label{background:#314c74;color:#dbe9ff}#home{background:linear-gradient(145deg,#22334d,#17273f)}.metric{background:linear-gradient(145deg,#293d5c,#22334d);border-color:#425778}.student-link{background:#253b58;color:#e8f0ff;border-color:#425778}.student-link[aria-expanded=true]{background:#423b27;color:#ffe8a7;border-color:#b69542}#studentCard{background:#20304a;border-color:#526789;border-top-color:#c8a75d}.muted,.card-scope{color:#c1d1e6}.card-scope{border-color:#425778}.record-list li{background:#22334b;border-color:#425778}.nav-icon,nav button[aria-current=page] .nav-icon{color:#c3dcff}@media(max-width:760px){nav{background:#192b43fa}}}
 .brand-logo{width:50px;height:50px;object-fit:contain;border-radius:12px;box-shadow:0 4px 12px #08182e38;flex:none}
 @media(max-width:760px){.brand-logo{width:43px;height:43px}}
+
+
+/* 0.9.68: registry and print preview */
+#status{position:static;box-shadow:none}
+#registryAdmin{margin:12px 0;padding:10px 14px;border:1px solid #a9bddb;border-radius:12px}
+#registryAdmin summary{font-weight:bold;font-size:16px}
+.registry-form{display:grid;gap:8px;border-bottom:1px solid #a9bddb;padding:10px 0}
+.registry-form label{margin:0}
+.print-only{display:none}
+@page{size:A4 portrait;margin:15mm}
+@media print{
+ body.printing-card,body.printing-card main{background:white!important;color:#111!important;padding:0!important;margin:0!important;max-width:none!important;min-height:0}
+ body.printing-card .topbar,body.printing-card .test-notice,body.printing-card .workspace-head,body.printing-card nav,body.printing-card #status,body.printing-card #registry>:not(#studentCard),body.printing-card #studentCard button,body.printing-card #renameForm{display:none!important}
+ body.printing-card #workspace,body.printing-card .workspace-layout,body.printing-card .panels,body.printing-card #registry,body.printing-card #studentCard{display:block!important;background:white!important;color:#111!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;width:100%!important}
+ body.printing-card #studentCard{display:flex!important;flex-direction:column}
+ body.printing-card #printHeading{display:block;order:-1;text-align:center;border-bottom:2px solid #222;margin-bottom:12pt}
+ body.printing-card .metric{background:white!important;color:#111!important;border:1px solid #aaa;break-inside:avoid}
+ body.printing-card #studentCard strong,body.printing-card #studentCard p{color:#111!important}
+ body.printing-card #studentCard li{break-inside:avoid;color:#111!important;border-color:#aaa!important}
+ body.printing-card #cardAttendance h3,body.printing-card #cardGrades h3{break-after:avoid}
+}
