@@ -11,3 +11,7 @@ Manager-only section creation, student creation and rename (revision-checked). N
 
 ### 0.9.69.0 — Student transfer
 Dedicated manager-only workspace within the student area. Same-school transfers retain the student ID, attendance and grades; a revision-checked transaction records source, destination, timestamp, actor and reason. Previous grades are marked historical and visible only to the manager; other assigned teachers can enter new subjects but cannot replace a historical grade in the same subject until a multi-assessment model exists. No deletion or new paid resources. The migration and transactional rollback test are in migrations/069_student_transfer.sql and tests/transfer-rollback.sql.
+
+
+### 0.9.70.0 — Student lifecycle
+Manager-only enrollment status changes with reason and immutable edit history. Active, archived, withdrawn, graduated and deregistered states can be reversed by a manager. Non-active students remain visible to administrators for historical review, but are excluded from new attendance, grading and transfers. Teachers see only active assigned students. Names remain editable with audit history. Section filter uses existing section labels (no separate grade dimension yet). Existing polling remains enabled.

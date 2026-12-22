@@ -32,8 +32,9 @@ for(const [k,v] of Object.entries(valid))assert.equal(shouldSync({...valid,[k]:!
 for(const role of ['manager','deputy','teacher']){
  const requested=[];const mock={session:()=>({id:'u'}),list:async(t,s)=>{assert.equal(s,'school-a');requested.push(t);return t==='members'?[{user_id:'u',active:true,role}]:[];}};
  assert.equal((await readSnapshot(mock,'school-a')).role,role);
- assert.equal(requested.includes('grades'),role!=='deputy');assert.equal(requested.includes('attendance'),role!=='teacher');assert.equal(requested.includes('audit'),role==='manager');
+ assert.equal(requested.includes('grades'),role!=='deputy');assert.equal(requested.includes('attendance'),role!=='teacher');assert.equal(requested.includes('audit'),role==='manager');assert.equal(requested.includes('student_history'),role==='manager');assert.equal(requested.includes('sections'),true);
 }
 let called=[];assert.equal(await readSnapshot({session:()=>({id:'u'}),list:async(t)=>{called.push(t);return []}},'school-a'),null);assert.deepEqual(called,['members']);
 await assert.rejects(()=>readSnapshot({session:()=>({id:'u'}),list:async(t)=>{if(t==='members')return [{user_id:'u',active:true,role:'manager'}];throw Error('network');}},'school-a'));
 console.log('PASS: endpoint, login, session expiry, 401, offline logout, timeout, no automatic retry, revision conflict, sync gating, role snapshot');
+

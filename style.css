@@ -44,3 +44,6 @@ main{padding:16px 24px 24px}.topbar{padding-block:12px}.topbar h1{font-size:25px
 
 /* Student transfer workspace */
 #openTransfer{margin:0 0 12px}#transfer .registry-form{max-width:760px}#transfer .transfer-current{padding:12px;border:1px solid #b3c4df;border-radius:10px;font-weight:bold;color:inherit}#transferResult:not(:empty){padding:12px;border-radius:10px;background:#e0f2e8;color:#145c37}
+
+
+.registry-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem} #cardEnrollment{font-weight:600} #lifecyclePanel{margin:1rem 0} @media(max-width:420px){.registry-filters{grid-template-columns:1fr}} @media print{#lifecyclePanel{display:none!important}}
