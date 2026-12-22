@@ -16,3 +16,6 @@ Additive `sql/attendance-detail-readonly.sql` exposes only historical subject sn
 
 ### A4 page preparation and database readiness
 The two additive read-only views were installed and verified in production after source RLS review: auth SELECT only, anonymous SELECT denied, manager sees 897 attendance/1 warning, unmapped identity sees 0/0. Explicit report pages preserve rows in order, repeat school header and signatures, and reserve a total row on the final section page. Print DOM tests cover the student and section paths. Physical/browser print verification remains pending; no promotion before acceptance.
+
+### Owner offline acceptance (2026-12-22)
+The owner supplied a mobile screenshot and a printed individual report with two A4 pages. Visual inspection confirms readable table, repeated school header and signatures in footer; synthetic values match 76/100, 12 absence days, two remaining lessons and one estimated lesson. Corrected RTL year/page number and grade ordering in the candidate after observing reversed numeric order in print. Real multi-page section print and revised numeric order still need visual acceptance. Production promotion remains pending Vercel availability.
