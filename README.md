@@ -24,3 +24,6 @@ Manager: register profiles for existing active teacher accounts, add subjects, a
 
 ### 0.9.73.0 — Cloud timetable pilot
 Uses the existing school-timetable worker for bounded local generation, with weekly workload, school-wide day capacity, teacher daily maximum and blocked days. The manager previews and publishes; server validates complete workload, collisions, day limits and revision/source consistency. Deputy reads the school timetable; teacher reads only currently assigned own lessons. Full original advanced constraints, per-grade day overrides, manual edits and printing are deferred. No production integration or Android rebuild. Apply 073_cloud_timetable.sql only to staging.
+
+### 0.9.74.0 — Backup migration rehearsal (staging only)
+The manager can locally preview the original timetable JSON and a year-scoped Masar export (export-masar-2026.sql). Original data stays on the device. The only write RPC accepts counts, generates independent fictional records, and is atomic and idempotent per school. Lesson attendance is maintained separately in a private rehearsal table; not an official attendance record. Staff, workload, schedule, grades and warnings are preview-only; account linking and production import must be completed before real transfer. Do not send real records to staging. No source database writes.

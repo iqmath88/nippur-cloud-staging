@@ -1,7 +1,7 @@
 name: Cloud staging regression
 on:
   push:
-    branches: ['feature/cloud-0730']
+    branches: ['feature/cloud-0740']
 permissions:
   contents: read
 jobs:

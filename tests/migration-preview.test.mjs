@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {parseBackup,backupCounts,syntheticFixture} from '../migration-preview.mjs';
+const local={school:{name:'PRIVATE'},stages:[{id:'g',name:'خامس'}],sections:[{id:'s',stageId:'g',name:'أ'}],teachers:[{id:'t',name:'PRIVATE'}],subjects:[{id:'u',name:'رياضيات'}],assignments:[{id:'a',teacherId:'t',sectionId:'s',subjectId:'u',weeklyPeriods:5}],timetable:[{assignmentId:'a'}]};
+assert.equal(backupCounts(parseBackup(JSON.stringify(local))).assignments,1);
+const cloud={format:'nippur-masar-export-v1',sections:[{id:'s',label:'PRIVATE'}],students:[{id:'secret-id',section_id:'s',display_name:'PRIVATE'}],attendance:[{student_id:'secret-id',day:'2026-12-21',period:0,status:'absent'},{student_id:'secret-id',day:'2026-12-21',period:2,status:'absent'}],teachers:[],subjects:[],assignments:[],timetable:[],scores:[],warnings:[]};
+const p=parseBackup(JSON.stringify([{backup:cloud}]));
+assert.deepEqual(syntheticFixture(p),{sections:1,students:1,subjects:0,daily:1,lessons:1});
+assert.ok(!JSON.stringify(syntheticFixture(p)).includes('PRIVATE'));
+assert.throws(()=>parseBackup(JSON.stringify({...cloud,attendance:[...cloud.attendance,cloud.attendance[0]]})),/مكرر/);
+assert.throws(()=>parseBackup(JSON.stringify({...cloud,attendance:[{...cloud.attendance[0],student_id:'missing'}]})),/مرجع/);
+console.log('PASS legacy and Masar preview, no identifying fixture data, duplicate and orphan rejection');
