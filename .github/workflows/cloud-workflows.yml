@@ -1,0 +1,19 @@
+name: Cloud staging regression
+on:
+  push:
+    branches: ['feature/cloud-0710']
+permissions:
+  contents: read
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/*.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.52.0
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node tests/shell.test.cjs

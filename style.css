@@ -47,3 +47,16 @@ main{padding:16px 24px 24px}.topbar{padding-block:12px}.topbar h1{font-size:25px
 
 
 .registry-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem} #cardEnrollment{font-weight:600} #lifecyclePanel{margin:1rem 0} @media(max-width:420px){.registry-filters{grid-template-columns:1fr}} @media print{#lifecyclePanel{display:none!important}}
+.batch-rows {display:grid;gap:.6rem;margin:.6rem 0}
+.batch-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(7rem,40%);align-items:center;gap:.5rem;padding:.55rem;border:1px solid var(--line,#718096);border-radius:.7rem}
+.batch-row select {min-width:0;width:100%;margin:0}
+.registry-form textarea {box-sizing:border-box;width:100%;font:inherit;color:inherit;background:var(--input,#eef2fb);border:1px solid #8c9eb6;border-radius:.55rem;padding:.7rem;resize:vertical}
+@media(prefers-color-scheme:dark){.registry-form textarea{background:#263449}}
+@media print {
+ body.printing-daily .topbar,body.printing-daily .test-notice,body.printing-daily .workspace-head,body.printing-daily nav,body.printing-daily #status,body.printing-daily #attendance>:not(#dailyPrint){display:none!important}
+ body.printing-daily #workspace,body.printing-daily .workspace-layout,body.printing-daily .panels,body.printing-daily #attendance,body.printing-daily #dailyPrint{display:block!important;background:white!important;color:#111!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;width:100%!important}
+ body.printing-daily #dailyPrint table{width:100%;border-collapse:collapse;font-size:11pt}
+ body.printing-daily #dailyPrint th,body.printing-daily #dailyPrint td{border:1px solid #777;padding:5pt;text-align:right;color:#111;background:white}
+ body.printing-daily #dailyPrint thead{display:table-header-group}
+ body.printing-daily #dailyPrint tr{break-inside:avoid}
+}

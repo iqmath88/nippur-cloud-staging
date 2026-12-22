@@ -15,3 +15,6 @@ Dedicated manager-only workspace within the student area. Same-school transfers 
 
 ### 0.9.70.0 — Student lifecycle
 Manager-only enrollment status changes with reason and immutable edit history. Active, archived, withdrawn, graduated and deregistered states can be reversed by a manager. Non-active students remain visible to administrators for historical review, but are excluded from new attendance, grading and transfers. Teachers see only active assigned students. Names remain editable with audit history. Section filter uses existing section labels (no separate grade dimension yet). Existing polling remains enabled.
+
+### 0.9.71.0 — Batch workflows
+Manager-only UTF-8 CSV/Excel-export import; one column, up to 100 names, explicit preview and confirmation. Duplicate names in a section are flagged for individual review. Manager/deputy daily attendance per section with explicit status changes, revision checks and atomic rollback on conflict; no automatic retry. Printable A4 non-official daily report from saved records only. Manager assignment list and section counts. Apply 071_batch_workflows.sql to staging only and verify with batch-rollback.sql. No production data or Android rebuild.

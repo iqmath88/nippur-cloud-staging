@@ -37,6 +37,8 @@ export function createStagingClient({url,key,fetcher=globalThis.fetch,timeoutMs=
   async editStudent(s,student,student_name,new_status,expected,note){return authorized('/rest/v1/rpc/n70_edit_student',{method:'POST',body:{s,student,student_name,new_status,expected,note}});},
   async transferStudent(s,student,destination,expected,note){return authorized('/rest/v1/rpc/n69_transfer_student',{method:'POST',body:{s,student,destination,expected,note}});},
   async saveGrade(s,student,subj,value,expected){return authorized('/rest/v1/rpc/n62_save_grade',{method:'POST',body:{s,student,subj,value,expected}});},
+  async importStudents(s,section,rows){return authorized('/rest/v1/rpc/n71_import_students',{method:'POST',body:{s,section,rows}});},
+  async saveAttendanceBatch(s,d,rows){return authorized('/rest/v1/rpc/n71_save_attendance_batch',{method:'POST',body:{s,d,rows}});},
   async saveAttendance(s,student,d,state,expected){return authorized('/rest/v1/rpc/n62_save_attendance',{method:'POST',body:{s,student,d,state,expected}});}
  });
 }
