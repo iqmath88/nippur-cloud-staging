@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.iqmath88.nippur.cloud.staging",
+      "sha256_cert_fingerprints": [
+        "73:5A:80:4B:59:0D:B0:60:41:C7:35:81:F5:67:3F:60:B0:BE:F2:BB:DC:85:46:07:1C:4D:61:0C:DA:32:7E:13"
+      ]
+    }
+  }
+]
