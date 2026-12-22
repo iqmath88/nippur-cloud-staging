@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {pagesFor,safePage,summary} from '../shell.mjs';
-assert.deepEqual(pagesFor('manager'),['home','registry','attendance','grades','members','transfer','staff']);
-assert.deepEqual(pagesFor('deputy'),['home','registry','attendance']);
-assert.deepEqual(pagesFor('teacher'),['home','registry','grades','staff']);
+assert.deepEqual(pagesFor('manager'),['home','registry','attendance','grades','members','transfer','staff','timetable']);
+assert.deepEqual(pagesFor('deputy'),['home','registry','attendance','timetable']);
+assert.deepEqual(pagesFor('teacher'),['home','registry','grades','staff','timetable']);
 for(const role of [undefined,null,'admin','__proto__','constructor','unknown']) assert.deepEqual(pagesFor(role),[]);
 for(const role of ['manager','deputy','teacher']){
  for(const page of ['home','registry','grades','attendance','members','transfer','other']){

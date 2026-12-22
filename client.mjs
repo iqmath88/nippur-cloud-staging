@@ -33,6 +33,8 @@ export function createStagingClient({url,key,fetcher=globalThis.fetch,timeoutMs=
   async setAssignment(s,target,section,subj,enabled){return authorized('/rest/v1/rpc/n62_set_assignment',{method:'POST',body:{s,target,section,subj,enabled}});},
   async saveProfile(s,target,teacher_name,spec,expected){return authorized('/rest/v1/rpc/n72_save_profile',{method:'POST',body:{s,target,teacher_name,spec,expected}});},
   async addSubject(s,label){return authorized('/rest/v1/rpc/n72_add_subject',{method:'POST',body:{s,label}});},
+  async readTimetable(s){return authorized('/rest/v1/rpc/n73_read_timetable',{method:'POST',body:{s}});},
+  async publishTimetable(s,expected,source_hash,settings,entries){return authorized('/rest/v1/rpc/n73_publish_timetable',{method:'POST',body:{s,expected,source_hash,settings,entries}});},
   async saveWorkload(s,target,section,subj,periods,expected){return authorized('/rest/v1/rpc/n72_save_workload',{method:'POST',body:{s,target,section,subj,periods,expected}});},
   async addSection(s,label){return authorized('/rest/v1/rpc/n68_add_section',{method:'POST',body:{s,label}});},
   async addStudent(s,student,section,student_name){return authorized('/rest/v1/rpc/n68_add_student',{method:'POST',body:{s,student,section,student_name}});},

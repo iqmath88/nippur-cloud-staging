@@ -21,3 +21,6 @@ Manager-only UTF-8 CSV/Excel-export import; one column, up to 100 names, explici
 
 ### 0.9.72.0 — Staff planning (staging)
 Manager: register profiles for existing active teacher accounts, add subjects, assign section/subject and weekly periods through the existing permission function. Teachers see their own card and assignments only; deputies have no staff-management module. Unspecified workloads remain visibly incomplete. Individual allocation is 1–35 periods; no official workload ceiling or timetable generation is assumed. Existing section labels remain the school structure. Revoking an assignment removes its planning workload, not grades. No real records or production keys.
+
+### 0.9.73.0 — Cloud timetable pilot
+Uses the existing school-timetable worker for bounded local generation, with weekly workload, school-wide day capacity, teacher daily maximum and blocked days. The manager previews and publishes; server validates complete workload, collisions, day limits and revision/source consistency. Deputy reads the school timetable; teacher reads only currently assigned own lessons. Full original advanced constraints, per-grade day overrides, manual edits and printing are deferred. No production integration or Android rebuild. Apply 073_cloud_timetable.sql only to staging.
