@@ -10,7 +10,7 @@ export function createProductionReader({key,fetcher=globalThis.fetch,now=Date.no
    let response;
    try{response=await fetcher(API+path,{method,headers:{apikey:key,...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal});}catch{throw Error('تعذر الاتصال؛ أعد تسجيل الدخول عند الحاجة');}
    if(epoch!==generation)throw Error('انتهت الجلسة');
-   if(!response.ok){if(response.status===401||response.status===403)clear();throw Error('تعذر الوصول أو انتهت الصلاحية');}
+   if(!response.ok){if(response.status===404&&path.startsWith('/rest/v1/n76_timetable?')){const e=Error('عرض الجدول غير مفعّل');e.code='SCHEDULE_UNAVAILABLE';throw e;}if(response.status===401||response.status===403)clear();throw Error('تعذر الوصول أو انتهت الصلاحية');}
    if(path.startsWith('/auth/v1/logout'))return null;
    const data=await response.json();
    if(epoch!==generation)throw Error('انتهت الجلسة');
@@ -30,6 +30,7 @@ export function createProductionReader({key,fetcher=globalThis.fetch,now=Date.no
    async sections(year){await verify();return all('sections',{select:'id,grade_id,name,is_active',academic_year_id:'eq.'+assertId(year)});},
    async grades(){await verify();return all('grades',{select:'id,name,level'});},
    async students(year,section){await verify();const sections=await all('sections',{select:'id',academic_year_id:'eq.'+assertId(year),id:'eq.'+assertId(section)});if(sections.length!==1)throw Error('الشعبة لا تنتمي إلى العام المحدد');return all('students',{select:'id,student_code,full_name,section_id,status',section_id:'eq.'+section});},
+   async timetable(year,section){await verify();const rows=await all('sections',{select:'id',academic_year_id:'eq.'+assertId(year),id:'eq.'+assertId(section)});if(rows.length!==1)throw Error('الشعبة لا تنتمي إلى العام المحدد');return all('timetable',{select:'id,section_id,academic_year_id,day_of_week,period_number,subject_name,teacher_name',academic_year_id:'eq.'+year,section_id:'eq.'+section});},
    async attendance(year,section,student){await verify();const y=await all('academic_years',{select:'id,start_date,end_date',id:'eq.'+assertId(year)});const sections=await all('sections',{select:'id',academic_year_id:'eq.'+year,id:'eq.'+assertId(section)});if(y.length!==1||sections.length!==1)throw Error('العام أو الشعبة غير صالح');const s=await all('students',{select:'id',id:'eq.'+assertId(student),section_id:'eq.'+section});if(s.length!==1)throw Error('الطالب لا ينتمي إلى الشعبة');return all('nippur_attendance',{select:'id,attendance_date,period,status,period_estimated',student_id:'eq.'+student,and:'(attendance_date.gte.'+y[0].start_date+',attendance_date.lte.'+y[0].end_date+')'});},
    async logout(){const token=access;clear();if(token)try{await request('/auth/v1/logout?scope=local','POST',undefined,token)}catch{}},
    active(){return Boolean(access&&now()<expires&&['manager','deputy'].includes(profile?.role))}
