@@ -1,7 +1,10 @@
 // Pure validation for attendance drafts. No persistence or network access.
-export function prepareAttendance({student,section,year,date,period,status,records=[],timetable=[],workingDays=[]}){
- if(!student||student.status!=='active'||student.section_id!==section?.id||section.academic_year_id!==year?.id||year.is_active!==true)throw Error('الطالب أو الشعبة أو العام غير صالح');
+export function prepareAttendance({student,section,year,date,period,status,records=[],timetable=[],workingDays=[],now=new Date()}){
+ if(!student||student.status!=='active'||student.section_id!==section?.id||section.is_active!==true||section.academic_year_id!==year?.id||year.is_active!==true)throw Error('الطالب أو الشعبة أو العام غير صالح');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||date<year.start_date||date>year.end_date)throw Error('تاريخ غير صالح');
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+ const part=k=>parts.find(p=>p.type===k).value;
+ if(date>part('year')+'-'+part('month')+'-'+part('day'))throw Error('لا يمكن تسجيل غياب مستقبلي');
  const day=new Date(date+'T12:00:00Z').getUTCDay()+1;
  if(!workingDays.includes(day))throw Error('ليس يوم دوام معتمداً');
  if(!Number.isInteger(period)||period<0||period>7||!['absent','excused'].includes(status))throw Error('نوع الغياب أو الحصة غير صالح');
