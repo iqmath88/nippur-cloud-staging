@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {createProductionReader} from './client.mjs';
+const id='00000000-0000-4000-8000-000000000001';
+const draft={student_id:id,section_id:id,academic_year_id:id,attendance_date:'2026-12-20',period:0,status:'absent'};
+let writes=0,allowed=true;
+const fetcher=async(url,opts)=>{
+ const path=new URL(url).pathname;
+ let body;
+ if(path==='/auth/v1/token')body={access_token:'mock',expires_in:3600};
+ else if(path==='/auth/v1/user')body={id};
+ else if(path==='/rest/v1/n76_access')body=allowed?[{id,role:'manager',is_active:true}]:[];
+ else if(path==='/rest/v1/rpc/n80_record_attendance'){writes++;assert.equal(opts.method,'POST');assert.equal(opts.headers.Authorization,'Bearer mock');assert.deepEqual(JSON.parse(opts.body),{p_student:id,p_section:id,p_year:id,p_date:'2026-12-20',p_period:0,p_status:'absent'});body=id;}
+ else throw Error('Unexpected request');
+ return {ok:true,json:async()=>body};
+};
+const key='sb_publishable_mock';
+const closed=createProductionReader({key,fetcher});
+await closed.login('test@example.com','mock');
+await assert.rejects(()=>closed.saveAttendance(draft));
+assert.equal(writes,0);
+const open=createProductionReader({key,fetcher,attendanceWriteEnabled:true});
+await assert.rejects(()=>open.saveAttendance(draft));
+await open.login('test@example.com','mock');
+await assert.rejects(()=>open.saveAttendance({...draft,period:8}));
+assert.equal(writes,0);
+assert.equal(await open.saveAttendance(draft),id);
+assert.equal(writes,1);
+allowed=false;
+await assert.rejects(()=>open.saveAttendance(draft));
+assert.equal(writes,1);
+console.log('5 production attendance client scenarios passed (mock only)');
