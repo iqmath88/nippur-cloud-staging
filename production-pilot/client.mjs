@@ -1,7 +1,7 @@
 // Candidate only. No service-role keys, no storage, no write or RPC endpoints.
 export const API='https://uyzytmghqaidaeowdqiw.supabase.co';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export function createProductionReader({key,fetcher=globalThis.fetch,now=Date.now}={}){
+export function createProductionReader({key,fetcher=globalThis.fetch,now=Date.now,attendanceWriteEnabled=false}={}){
  if(typeof key!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))throw Error('يلزم مفتاح نشر عام صالح');
  let access=null,expires=0,profile=null,generation=0,controller=new AbortController();
  const clear=()=>{controller.abort();controller=new AbortController();access=null;profile=null;expires=0;generation++};
@@ -24,6 +24,13 @@ export function createProductionReader({key,fetcher=globalThis.fetch,now=Date.no
  return Object.freeze({
    async login(email,password){clear();const epoch=generation;try{const s=await request('/auth/v1/token?grant_type=password','POST',{email,password},null);if(!s.access_token||!Number.isFinite(s.expires_in)||s.expires_in<=0||epoch!==generation)throw Error();access=s.access_token;expires=now()+s.expires_in*1000;const user=await request('/auth/v1/user');assertId(user.id);const rows=await rest('access',{select:'id,role,is_active',id:'eq.'+user.id});if(rows.length!==1||rows[0].id!==user.id||!['manager','deputy'].includes(rows[0].role)||rows[0].is_active!==true)throw Error();profile=rows[0];return profile.role;}catch{clear();throw Error('الدخول مخصص لحساب الإدارة الفعّال في مسار');}},
    role(){return profile?.role||null},
+   async saveAttendance(d){
+     if(attendanceWriteEnabled!==true)throw Error('الحفظ الرسمي غير مفعّل');
+     await verify();
+     if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d.attendance_date)||!Number.isInteger(d.period)||d.period<0||d.period>7||!['absent','excused'].includes(d.status))throw Error('بيانات الغياب غير صالحة');
+     const id=await request('/rest/v1/rpc/n80_record_attendance','POST',{p_student:assertId(d.student_id),p_section:assertId(d.section_id),p_year:assertId(d.academic_year_id),p_date:d.attendance_date,p_period:d.period,p_status:d.status});
+     return assertId(id);
+   },
    verifySession:verify,
    async staff(){await verify();if(profile.role!=='manager')throw Error('خاص بمدير النظام');return all('staff',{select:'id,full_name,specialization'});},
    async years(){await verify();return all('academic_years',{select:'id,name,start_date,end_date,is_active'});},
