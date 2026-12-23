@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {prepareStudentDraft,prepareWarningDraft} from './student-warning-workflow.mjs';
+const year={id:'y',is_active:true},section={id:'c',academic_year_id:'y',is_active:true};
+assert.equal(prepareStudentDraft({name:'  طالب   افتراضي ',section,year}).full_name,'طالب افتراضي');
+assert.throws(()=>prepareStudentDraft({name:'طالب',section:{...section,is_active:false},year}));
+assert.throws(()=>prepareStudentDraft({name:'طالب',section,year:{...year,id:'other'}}));
+const student={id:'s',status:'active'},records=Array.from({length:5},(_,i)=>({student_id:'s',attendance_date:'2026-12-0'+(i+1),period:0,status:'absent'}));
+const input={student,records,level:1,bookNumber:'123'};
+assert.equal(prepareWarningDraft(input).status,'issued');
+assert.throws(()=>prepareWarningDraft({...input,level:2}));
+assert.throws(()=>prepareWarningDraft({...input,bookNumber:''}));
+assert.throws(()=>prepareWarningDraft({...input,warnings:[{student_id:'s',warning_level:1,status:'issued'}]}));
+assert.throws(()=>prepareWarningDraft({...input,records:[...records,{...records[0],student_id:'other'}]}));
+console.log('8 student and warning draft checks passed');
