@@ -26,7 +26,7 @@ function mipBuild(db){
    if(sr.noFirst&&p===1)continue;if(sr.noLast&&p===c)continue;
    const n='x'+ai+'_'+d.id.replace(/\W/g,'_')+'_'+p;names.set(n,{ai,d:d.id,p});
    push(byT,a.teacherId+'|'+d.id+'|'+p,n);push(byS,a.sectionId+'|'+d.id+'|'+p,n);byA[ai].push(n);push(byAD,ai+'|'+d.id,n);push(byTD,a.teacherId+'|'+d.id,{n,p});av.add(d.id);
-   let w=0;if((r.avoid||[]).includes(p))w+=1;if((r.preferred||[]).includes(p))w-=0.3;
+   let w=0;if((r.avoid||[]).includes(p))w+=1;if((r.preferred||[]).includes(p)||(r.preferredByDay?.[d.id]||[]).includes(p))w-=0.3;
    if(w)obj.push([w,n]);
   }}
   allowedDays[ai]=av.size;
