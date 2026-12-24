@@ -248,7 +248,7 @@ function generate(db,limitMs,diagnosticOnly=false){
   }
   if(capacity<demand){deadEndTeacher++;return false;}
  }
- choices.sort((a,b)=>{const score=i=>{const r=tRules[at[i]],p=chosen.p,d=chosen.d;return (remaining[i]?1/remaining[i]:99)+(assDay[i][d]?12:0)-(teacherDay[at[i]][d]>0&&teacherDay[at[i]][d]<minDaily[at[i]]?6:0)+((r.avoid||[]).includes(p)?3:0)-((r.preferred||[]).includes(p)?1:0)+((db.advancedRules||[]).some(ar=>ar.strict==='soft'&&advancedMatch(ar,assignments[i],sections[as[i]],days[d].id,p)&&(ar.mode==='allow'?(p>=ar.from&&p<=ar.to):!(p>=ar.from&&p<=ar.to)))?1.5:0)};return score(a)-score(b)||((a*37+attempt*53)%101)-((b*37+attempt*53)%101)});
+ choices.sort((a,b)=>{const score=i=>{const r=tRules[at[i]],p=chosen.p,d=chosen.d;return (remaining[i]?1/remaining[i]:99)+(assDay[i][d]?12:0)-(teacherDay[at[i]][d]>0&&teacherDay[at[i]][d]<minDaily[at[i]]?6:0)+((r.avoid||[]).includes(p)?3:0)-((r.preferred||[]).includes(p)||(r.preferredByDay?.[days[d].id]||[]).includes(p)?1:0)+((db.advancedRules||[]).some(ar=>ar.strict==='soft'&&advancedMatch(ar,assignments[i],sections[as[i]],days[d].id,p)&&(ar.mode==='allow'?(p>=ar.from&&p<=ar.to):!(p>=ar.from&&p<=ar.to)))?1.5:0)};return score(a)-score(b)||((a*37+attempt*53)%101)-((b*37+attempt*53)%101)});
  for(const i of choices){put(i,chosen.d,chosen.p,fixed.has(chosen.s+'|'+chosen.d+'|'+chosen.p));if(dfs(left-1))return true;undo();if(stop)return false}return false}
  if(quota.some((row,s)=>row.some((v,d)=>v<fixedMax[s][d])))continue;
  let pre=0,preBad=null;for(const [k,i] of fixed){const parts=k.split('|').map(Number),d=parts[1],p=parts[2];if(can(i,d,p,quota)){put(i,d,p,true);pre++}else{preBad={i,d,p};break}}
