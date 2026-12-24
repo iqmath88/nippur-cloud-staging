@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {toEngineInput} from './adapter.mjs';
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const fixture=()=>({year:id(1),grades:[{id:id(2),name:'Grade',level:1}],sections:[{id:id(3),grade_id:id(2),academic_year_id:id(1),is_active:true,name:'A'}],teachers:[{id:id(4),full_name:'Teacher'}],subjects:[{id:id(5),name:'Math'}],assignments:[{id:id(6),academic_year_id:id(1),status:'active',section_id:id(3),teacher_id:id(4),subject_id:id(5),weekly_periods:1}],days:Array.from({length:7},(_,i)=>({academic_year_id:id(1),day_of_week:i+1,periods_count:i===0?1:0,is_working_day:i===0})),availability:[],teacherRules:{},subjectRules:{},advancedRules:[],stageDayPeriods:{},fixedLessons:[],timetable:[]});
+test('maps IDs and days without mutation',()=>{const f=fixture(),before=JSON.stringify(f),d=toEngineInput(f);assert.equal(d.assignments[0].teacherId,id(4));assert.equal(d.days[0].id,'d0');assert.equal(JSON.stringify(f),before)});
+test('rejects foreign year',()=>{const f=fixture();f.sections[0].academic_year_id=id(9);assert.throws(()=>toEngineInput(f))});
+test('rejects missing teacher',()=>{const f=fixture();f.assignments[0].teacher_id=id(9);assert.throws(()=>toEngineInput(f))});
+test('rejects incomplete days',()=>{const f=fixture();f.days.pop();assert.throws(()=>toEngineInput(f))});
+test('preserves blocked availability',()=>{const f=fixture();f.availability.push({teacher_id:id(4),day_of_week:1,period_number:1,preference:'blocked'});assert.deepEqual(toEngineInput(f).teacherRules[id(4)].unavailable.d0,[1])});
+test('worker generates one lesson and rejects blocked slot',async()=>{const messages=[],self={postMessage:x=>messages.push(x)};vm.runInNewContext(readFileSync(new URL('./generator-worker.js',import.meta.url),'utf8'),{self});const f=fixture();await self.onmessage({data:{type:'start',db:toEngineInput(f),deadlineMs:1000}});const result=messages.at(-1).result;assert.equal(result.ok,true,result.message);assert.equal(result.entries.length,1);assert.equal(result.entries[0].assignmentId,id(6));f.availability.push({teacher_id:id(4),day_of_week:1,period_number:1,preference:'blocked'});await self.onmessage({data:{type:'start',db:toEngineInput(f),deadlineMs:1000}});assert.equal(messages.at(-1).result.ok,false)});
